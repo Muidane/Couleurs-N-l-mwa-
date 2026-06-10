@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Couleurs en Nêlêmwa — Mode Difficile</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5efe6;
+    --accent: #b5651d;
+    --tide: #2e7d82;
+    --correct: #4a7c59;
+    --wrong: #b5341d;
+    --text: #2c1a0e;
+    --sand: #d4a96a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 20px;
+    background-image:
+      radial-gradient(ellipse at 10% 0%, #d4a96a33 0%, transparent 45%),
+      radial-gradient(ellipse at 90% 100%, #2e7d8222 0%, transparent 50%);
+  }
+  header { text-align: center; margin-bottom: 20px; }
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.5rem, 5vw, 2.5rem);
+    font-weight: 900; color: var(--text);
+  }
+  header h1 span { color: var(--accent); }
+  header p { color: #7a5c3a; font-size: 0.9rem; margin-top: 4px; font-style: italic; }
+
+  /* TABS */
+  .tabs {
+    display: flex; gap: 6px; margin-bottom: 22px;
+    background: #e2d5c3; padding: 5px; border-radius: 999px;
+  }
+  .tab-btn {
+    padding: 7px 16px; border: none; border-radius: 999px;
+    font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 0.85rem;
+    cursor: pointer; transition: all 0.25s; color: #7a5c3a; background: transparent;
+  }
+  .tab-btn.active { background: white; color: var(--text); box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
+
+  /* LIVES & SCORE */
+  .hud {
+    display: flex; gap: 12px; margin-bottom: 18px;
+    flex-wrap: wrap; justify-content: center;
+  }
+  .hud-item {
+    background: white; padding: 6px 16px; border-radius: 999px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+    font-weight: 700; font-size: 0.95rem; color: var(--text);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .lives-hearts { font-size: 1.1rem; letter-spacing: 2px; }
+
+  /* TIMER BAR */
+  .timer-wrap {
+    width: 100%; max-width: 680px;
+    background: #e2d5c3; border-radius: 999px;
+    height: 8px; margin-bottom: 16px; overflow: hidden;
+  }
+  .timer-bar {
+    height: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, var(--tide), var(--sand));
+    transition: width 0.1s linear, background 0.3s;
+  }
+  .timer-bar.danger { background: linear-gradient(90deg, var(--wrong), #f97316); }
+
+  /* GAME AREA */
+  .game-area { width: 100%; max-width: 680px; }
+
+  /* QUESTION CARD */
+  .question-card {
+    background: white; border-radius: 24px; padding: 28px 24px;
+    text-align: center; box-shadow: 0 8px 40px rgba(0,0,0,0.08);
+    margin-bottom: 16px; position: relative; overflow: hidden;
+  }
+  .question-card::before {
+    content: ''; position: absolute; top: -40px; right: -40px;
+    width: 140px; height: 140px; border-radius: 50%;
+    background: var(--accent); opacity: 0.06;
+  }
+  .progress {
+    font-size: 0.78rem; color: #9ca3af; font-weight: 700;
+    letter-spacing: 1px; text-transform: uppercase; margin-bottom: 14px;
+  }
+  .difficulty-badge {
+    display: inline-block; background: var(--accent); color: white;
+    font-size: 0.7rem; font-weight: 800; padding: 3px 10px;
+    border-radius: 999px; letter-spacing: 1px; margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+  .color-circle {
+    width: 80px; height: 80px; border-radius: 50%;
+    margin: 0 auto 16px;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.15);
+    border: 4px solid white; outline: 3px solid #e5e7eb;
+  }
+  .question-text {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem; font-weight: 700; color: var(--text); margin-bottom: 4px;
+  }
+  .question-sub { color: #9ca3af; font-size: 0.85rem; font-weight: 600; }
+
+  /* CHOICES */
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .choice-btn {
+    background: white; border: 3px solid #e5e7eb; border-radius: 14px;
+    padding: 14px 10px; font-family: 'Nunito', sans-serif;
+    font-weight: 700; font-size: 1rem; color: var(--text);
+    cursor: pointer; transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center;
+    gap: 7px; min-height: 56px;
+  }
+  .choice-btn:hover:not(:disabled) {
+    border-color: var(--tide); transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(46,125,130,0.15);
+  }
+  .choice-btn.correct { border-color: var(--correct); background: #f0fdf4; color: #166534; animation: bounce 0.4s; }
+  .choice-btn.wrong { border-color: var(--wrong); background: #fef2f2; color: #991b1b; animation: shake 0.4s; }
+  .choice-btn:disabled { cursor: default; }
+
+  @keyframes bounce { 0%,100%{transform:translateY(0)}40%{transform:translateY(-6px)} }
+  @keyframes shake { 0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)} }
+
+  /* SAISIE LIBRE */
+  .type-area { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .type-input {
+    width: 100%; max-width: 340px;
+    padding: 14px 20px; border: 3px solid #e2d5c3;
+    border-radius: 14px; font-family: 'Playfair Display', serif;
+    font-size: 1.3rem; font-weight: 700; color: var(--text);
+    text-align: center; outline: none; background: #fffdf9;
+    transition: border 0.2s;
+  }
+  .type-input:focus { border-color: var(--tide); }
+  .type-input.correct-input { border-color: var(--correct); background: #f0fdf4; }
+  .type-input.wrong-input { border-color: var(--wrong); background: #fef2f2; }
+  .submit-btn {
+    background: var(--tide); color: white; border: none;
+    border-radius: 999px; padding: 11px 32px;
+    font-family: 'Playfair Display', serif; font-size: 1rem; font-weight: 700;
+    cursor: pointer; transition: all 0.2s;
+    box-shadow: 0 4px 14px rgba(46,125,130,0.3);
+  }
+  .submit-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(46,125,130,0.4); }
+
+  /* COLOUR PICKER MODE */
+  .color-grid {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px;
+    justify-items: center;
+  }
+  .color-pick {
+    width: 48px; height: 48px; border-radius: 50%;
+    border: 3px solid transparent; cursor: pointer;
+    transition: all 0.2s; box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+  }
+  .color-pick:hover { transform: scale(1.15); border-color: var(--text); }
+  .color-pick.correct { border-color: var(--correct); box-shadow: 0 0 0 3px #4a7c5955; animation: bounce 0.4s; }
+  .color-pick.wrong { border-color: var(--wrong); box-shadow: 0 0 0 3px #b5341d55; animation: shake 0.4s; }
+
+  /* FEEDBACK */
+  .feedback {
+    text-align: center; margin-top: 14px;
+    font-size: 1rem; font-weight: 700; min-height: 26px;
+  }
+  .feedback.correct { color: var(--correct); }
+  .feedback.wrong { color: var(--wrong); }
+
+  /* NEXT BTN */
+  .next-btn {
+    display: block; margin: 14px auto 0;
+    background: var(--accent); color: white; border: none;
+    border-radius: 999px; padding: 11px 32px;
+    font-family: 'Playfair Display', serif; font-size: 1rem; font-weight: 700;
+    cursor: pointer; transition: all 0.2s;
+    box-shadow: 0 4px 14px rgba(181,101,29,0.35);
+  }
+  .next-btn:hover { transform: translateY(-2px); }
+
+  /* STREAK */
+  .streak-pop {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%) scale(0);
+    font-family: 'Playfair Display', serif; font-size: 2.5rem; font-weight: 900;
+    color: var(--accent); background: white; padding: 20px 36px;
+    border-radius: 20px; box-shadow: 0 12px 48px rgba(0,0,0,0.18);
+    z-index: 100; pointer-events: none; white-space: nowrap;
+    transition: transform 0.25s cubic-bezier(.34,1.56,.64,1), opacity 0.3s;
+    opacity: 0;
+  }
+  .streak-pop.show { transform: translate(-50%,-50%) scale(1); opacity: 1; }
+
+  /* END SCREEN */
+  .end-screen {
+    text-align: center; background: white; border-radius: 24px;
+    padding: 40px 28px; box-shadow: 0 8px 40px rgba(0,0,0,0.08);
+  }
+  .end-screen .trophy { font-size: 3.5rem; }
+  .end-screen h2 {
+    font-family: 'Playfair Display', serif; font-size: 1.8rem;
+    font-weight: 900; color: var(--text); margin: 10px 0 4px;
+  }
+  .end-screen p { color: #6b7280; font-size: 0.95rem; margin-bottom: 18px; }
+  .end-score { font-family: 'Playfair Display', serif; font-size: 2.6rem; font-weight: 900; color: var(--accent); margin: 10px 0; }
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin: 16px 0; }
+  .stat-box { background: var(--bg); border-radius: 14px; padding: 12px 8px; }
+  .stat-box .stat-val { font-family: 'Playfair Display', serif; font-size: 1.6rem; font-weight: 900; color: var(--tide); }
+  .stat-box .stat-lbl { font-size: 0.72rem; color: #9ca3af; font-weight: 700; text-transform: uppercase; }
+  .restart-btn {
+    background: var(--tide); color: white; border: none;
+    border-radius: 999px; padding: 12px 36px;
+    font-family: 'Playfair Display', serif; font-size: 1rem; font-weight: 700;
+    cursor: pointer; transition: all 0.2s; margin-top: 6px;
+  }
+  .restart-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(46,125,130,0.3); }
+
+  /* FLASHCARD */
+  .flashcard-wrap { perspective: 1000px; width: 100%; max-width: 380px; margin: 0 auto; }
+  .flashcard {
+    position: relative; width: 100%; height: 220px;
+    transform-style: preserve-3d; transition: transform 0.55s cubic-bezier(.4,0,.2,1); cursor: pointer;
+  }
+  .flashcard.flipped { transform: rotateY(180deg); }
+  .flashcard-face {
+    position: absolute; inset: 0; border-radius: 22px;
+    backface-visibility: hidden; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; padding: 24px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+  }
+  .flashcard-front { background: white; }
+  .flashcard-back { background: var(--tide); color: white; transform: rotateY(180deg); }
+  .fc-circle { width: 72px; height: 72px; border-radius: 50%; margin-bottom: 14px; box-shadow: 0 4px 20px rgba(0,0,0,0.2); border: 4px solid rgba(255,255,255,0.5); }
+  .fc-word { font-family: 'Playfair Display', serif; font-size: 1.8rem; font-weight: 700; }
+  .fc-sub { font-size: 0.82rem; opacity: 0.55; margin-top: 3px; }
+  .flashcard-nav { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 18px; }
+  .nav-btn {
+    background: white; border: 3px solid #e2d5c3; border-radius: 999px;
+    width: 44px; height: 44px; font-size: 1.2rem; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s; box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+  }
+  .nav-btn:hover { border-color: var(--accent); transform: scale(1.1); }
+  .fc-counter { font-weight: 700; color: #6b7280; font-size: 0.9rem; min-width: 55px; text-align: center; }
+
+  /* TABLE */
+  .table-mode { width: 100%; max-width: 680px; background: white; border-radius: 20px; overflow: hidden; box-shadow: 0 8px 40px rgba(0,0,0,0.08); }
+  .table-mode table { width: 100%; border-collapse: collapse; }
+  .table-mode thead th { padding: 12px 14px; font-family: 'Playfair Display', serif; font-weight: 700; font-size: 0.95rem; text-align: center; }
+  .table-mode thead tr { background: var(--tide); color: white; }
+  .table-mode tbody tr { border-bottom: 1px solid #f3f4f6; transition: background 0.15s; }
+  .table-mode tbody tr:hover { background: #fafafa; }
+  .table-mode td { padding: 11px 14px; text-align: center; font-weight: 600; font-size: 0.9rem; color: var(--text); }
+  .td-color { display: flex; align-items: center; justify-content: center; }
+  .mini-circle { width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(0,0,0,0.1); display: inline-block; }
+  .nelemwa-word { font-family: 'Playfair Display', serif; font-size: 1rem; color: var(--tide); font-weight: 700; }
+  .hint-tag { font-size: 0.68rem; background: #fef3c7; color: #92400e; padding: 2px 7px; border-radius: 99px; font-weight: 700; margin-left: 4px; vertical-align: middle; }
+
+  /* MODE SELECTOR */
+  .mode-info {
+    background: #fffdf9; border: 2px dashed var(--sand); border-radius: 14px;
+    padding: 12px 18px; margin-bottom: 16px; font-size: 0.85rem;
+    color: #7a5c3a; font-weight: 600; text-align: center;
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🌊 Couleurs en <span>Nêlêmwa</span></h1>
+  <p>Terre et Marée — Mode Difficile 🔥</p>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('quiz')">🎯 Quiz</button>
+  <button class="tab-btn" onclick="switchTab('flashcard')">🃏 Cartes</button>
+  <button class="tab-btn" onclick="switchTab('table')">📋 Tableau</button>
+</div>
+
+<!-- STREAK POP -->
+<div class="streak-pop" id="streak-pop"></div>
+
+<!-- QUIZ TAB -->
+<div id="tab-quiz" class="game-area">
+
+  <div class="hud">
+    <div class="hud-item">❤️ <span class="lives-hearts" id="lives-display">❤️❤️❤️</span></div>
+    <div class="hud-item">⭐ <span id="score-display">0 pts</span></div>
+    <div class="hud-item">🔥 <span id="streak-display">×1</span></div>
+    <div class="hud-item">⏱ <span id="timer-display">10s</span></div>
+  </div>
+
+  <div class="timer-wrap"><div class="timer-bar" id="timer-bar"></div></div>
+
+  <div class="question-card" id="question-card">
+    <div class="progress" id="progress">Question 1 / 9</div>
+    <div class="difficulty-badge" id="diff-badge">Niveau 1</div>
+    <div class="color-circle" id="color-display"></div>
+    <div class="question-text" id="question-text"></div>
+    <div class="question-sub" id="question-sub"></div>
+  </div>
+
+  <!-- MCQ choices -->
+  <div class="choices" id="choices"></div>
+
+  <!-- Type answer -->
+  <div class="type-area hidden" id="type-area">
+    <input class="type-input" id="type-input" placeholder="Écris le mot Nêlêmwa…" autocomplete="off" autocorrect="off" spellcheck="false" />
+    <button class="submit-btn" onclick="submitTyped()">Valider ✓</button>
+  </div>
+
+  <!-- Color picker -->
+  <div class="color-grid hidden" id="color-grid"></div>
+
+  <div class="feedback" id="feedback"></div>
+  <button class="next-btn hidden" id="next-btn" onclick="nextQuestion()">Suivant →</button>
+
+  <!-- END -->
+  <div class="end-screen hidden" id="end-screen">
+    <div class="trophy" id="trophy-emoji">🏆</div>
+    <h2 id="end-title">Bravo !</h2>
+    <p id="end-msg">Quiz terminé !</p>
+    <div class="end-score" id="end-score"></div>
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-val" id="stat-correct">0</div><div class="stat-lbl">Correct</div></div>
+      <div class="stat-box"><div class="stat-val" id="stat-wrong">0</div><div class="stat-lbl">Erreurs</div></div>
+      <div class="stat-box"><div class="stat-val" id="stat-streak">0</div><div class="stat-lbl">Meilleure série</div></div>
+    </div>
+    <button class="restart-btn" onclick="startQuiz()">🔄 Rejouer</button>
+  </div>
+</div>
+
+<!-- FLASHCARD TAB -->
+<div id="tab-flashcard" class="game-area hidden" style="display:flex;flex-direction:column;align-items:center">
+  <p style="color:#7a5c3a;font-size:0.85rem;margin-bottom:14px;font-weight:600;">Clique pour retourner la carte !</p>
+  <div class="flashcard-wrap">
+    <div class="flashcard" id="flashcard" onclick="flipCard()">
+      <div class="flashcard-face flashcard-front">
+        <div class="fc-circle" id="fc-circle"></div>
+        <div class="fc-word" id="fc-front-word"></div>
+        <div class="fc-sub" id="fc-front-sub"></div>
+      </div>
+      <div class="flashcard-face flashcard-back">
+        <div class="fc-word" id="fc-back-word" style="font-size:2.4rem;margin-bottom:6px;"></div>
+        <div style="font-size:0.85rem;opacity:0.6;">Nêlêmwa</div>
+      </div>
+    </div>
+  </div>
+  <div class="flashcard-nav">
+    <button class="nav-btn" onclick="fcMove(-1)">←</button>
+    <span class="fc-counter" id="fc-counter">1 / 11</span>
+    <button class="nav-btn" onclick="fcMove(1)">→</button>
+  </div>
+</div>
+
+<!-- TABLE TAB -->
+<div id="tab-table" class="table-mode hidden">
+  <table>
+    <thead><tr><th>Couleur</th><th>Français</th><th>Anglais</th><th>Nêlêmwa</th></tr></thead>
+    <tbody id="table-body"></tbody>
+  </table>
+</div>
+
+<script>
+const colors = [
+  { fr:"Blanc",  en:"White",  nelemwa:"Foxo",   hex:"#ffffff", border:true },
+  { fr:"Noir",   en:"Black",  nelemwa:"Dadan",  hex:"#111111" },
+  { fr:"Rouge",  en:"Red",    nelemwa:"Ulo",    hex:"#ef4444" },
+  { fr:"Bleu",   en:"Blue",   nelemwa:"Bubuk",  hex:"#3b82f6" },
+  { fr:"Vert",   en:"Green",  nelemwa:"Buk",    hex:"#22c55e" },
+  { fr:"Jaune",  en:"Yellow", nelemwa:"Cari",   hex:"#eab308" },
+  { fr:"Orange", en:"Orange", nelemwa:"Bang",   hex:"#f97316" },
+  { fr:"Violet", en:"Purple", nelemwa:"?",      hex:"#8b5cf6", unknown:true },
+  { fr:"Marron", en:"Brown",  nelemwa:"Boraan", hex:"#92400e" },
+  { fr:"Rose",   en:"Pink",   nelemwa:"?",      hex:"#f472b6", unknown:true },
+  { fr:"Gris",   en:"Grey",   nelemwa:"Daap",   hex:"#9ca3af" },
+];
+const known = colors.filter(c => !c.unknown);
+
+// ── QUIZ STATE ──
+let qIndex=0, qOrder=[], lives=3, score=0, streak=0, bestStreak=0;
+let scoreOk=0, scoreKo=0, answered=false, timerInterval=null, timeLeft=10;
+
+// Question types per difficulty level (cycles every 3 questions → harder)
+// Type A: MCQ nelemwa from color circle (easy)
+// Type B: MCQ color circle from nelemwa word (medium)
+// Type C: Type the nelemwa word (hard)
+// Type D: Pick the color circle from a grid of ALL colors (hardest)
+function getQuestionType(idx) {
+  const cycle = idx % 4;
+  if (cycle === 0) return 'mcq_to_nelemwa';
+  if (cycle === 1) return 'mcq_to_fr';
+  if (cycle === 2) return 'pick_color';
+  return 'type_nelemwa';
+}
+
+function getDiffLabel(idx) {
+  const cycle = idx % 4;
+  if (cycle === 0) return '🟢 Niveau 1';
+  if (cycle === 1) return '🟡 Niveau 2';
+  if (cycle === 2) return '🟠 Niveau 3';
+  return '🔴 Niveau 4';
+}
+
+function getTimeLimit(idx) {
+  const cycle = idx % 4;
+  if (cycle === 0) return 12;
+  if (cycle === 1) return 10;
+  if (cycle === 2) return 8;
+  return 7;
+}
+
+function shuffle(a) { return [...a].sort(()=>Math.random()-0.5); }
+
+function startQuiz() {
+  qIndex=0; lives=3; score=0; streak=0; bestStreak=0; scoreOk=0; scoreKo=0;
+  qOrder = shuffle(known);
+  document.getElementById('end-screen').classList.add('hidden');
+  document.getElementById('question-card').classList.remove('hidden');
+  updateHUD();
+  showQuestion();
+}
+
+function updateHUD() {
+  const hearts = '❤️'.repeat(Math.max(0,lives)) + '🖤'.repeat(Math.max(0,3-lives));
+  document.getElementById('lives-display').textContent = hearts;
+  document.getElementById('score-display').textContent = score + ' pts';
+  document.getElementById('streak-display').textContent = '×' + (streak+1);
+  document.getElementById('timer-display').textContent = timeLeft + 's';
+}
+
+function startTimer(limit) {
+  clearInterval(timerInterval);
+  timeLeft = limit;
+  const bar = document.getElementById('timer-bar');
+  bar.style.width = '100%';
+  bar.classList.remove('danger');
+  updateHUD();
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    const pct = (timeLeft / limit) * 100;
+    bar.style.width = pct + '%';
+    if (timeLeft <= 3) bar.classList.add('danger');
+    document.getElementById('timer-display').textContent = timeLeft + 's';
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      if (!answered) timeUp();
+    }
+  }, 1000);
+}
+
+function timeUp() {
+  answered = true;
+  lives--;
+  streak = 0;
+  scoreKo++;
+  const q = qOrder[qIndex];
+  document.getElementById('feedback').textContent = `⏰ Temps écoulé ! La réponse était : ${q.nelemwa}`;
+  document.getElementById('feedback').className = 'feedback wrong';
+  disableAll();
+  updateHUD();
+  if (lives <= 0) {
+    setTimeout(showEnd, 1200);
+  } else {
+    document.getElementById('next-btn').classList.remove('hidden');
+  }
+}
+
+function showQuestion() {
+  answered = false;
+  document.getElementById('choices').classList.add('hidden');
+  document.getElementById('type-area').classList.add('hidden');
+  document.getElementById('color-grid').classList.add('hidden');
+  document.getElementById('choices').innerHTML = '';
+  document.getElementById('color-grid').innerHTML = '';
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('next-btn').classList.add('hidden');
+  if (document.getElementById('type-input'))
+    document.getElementById('type-input').value = '';
+
+  const q = qOrder[qIndex];
+  const type = getQuestionType(qIndex);
+  const timeLimit = getTimeLimit(qIndex);
+
+  document.getElementById('progress').textContent = `Question ${qIndex+1} / ${qOrder.length}`;
+  document.getElementById('diff-badge').textContent = getDiffLabel(qIndex);
+
+  const circle = document.getElementById('color-display');
+  circle.style.background = q.hex;
+  circle.style.border = q.border ? '4px solid #d1d5db' : '4px solid white';
+  circle.classList.remove('hidden');
+
+  if (type === 'mcq_to_nelemwa') {
+    circle.classList.remove('hidden');
+    document.getElementById('question-text').textContent = q.fr;
+    document.getElementById('question-sub').textContent = 'Quel est le mot Nêlêmwa pour cette couleur ?';
+    buildMCQ(q, 'nelemwa');
+    document.getElementById('choices').classList.remove('hidden');
+
+  } else if (type === 'mcq_to_fr') {
+    // Show ONLY the nelemwa word, hide circle, pick French+color
+    circle.classList.add('hidden');
+    document.getElementById('question-text').textContent = `"${q.nelemwa}"`;
+    document.getElementById('question-sub').textContent = 'Quelle couleur correspond à ce mot Nêlêmwa ?';
+    buildMCQ(q, 'fr_with_circle');
+    document.getElementById('choices').classList.remove('hidden');
+
+  } else if (type === 'pick_color') {
+    circle.classList.add('hidden');
+    document.getElementById('question-text').textContent = `"${q.nelemwa}"`;
+    document.getElementById('question-sub').textContent = 'Clique sur la bonne couleur dans la grille !';
+    buildColorGrid(q);
+    document.getElementById('color-grid').classList.remove('hidden');
+
+  } else if (type === 'type_nelemwa') {
+    circle.classList.remove('hidden');
+    document.getElementById('question-text').textContent = q.fr + ' (' + q.en + ')';
+    document.getElementById('question-sub').textContent = 'Écris le mot exact en Nêlêmwa (sans indice !)';
+    document.getElementById('type-area').classList.remove('hidden');
+    document.getElementById('type-input').focus();
+  }
+
+  startTimer(timeLimit);
+}
+
+function buildMCQ(correct, field) {
+  const pool = shuffle(known.filter(c=>c!==correct)).slice(0,3);
+  const all = shuffle([...pool, correct]);
+  const container = document.getElementById('choices');
+  container.innerHTML = '';
+  all.forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    if (field === 'nelemwa') {
+      btn.textContent = c.nelemwa;
+    } else {
+      btn.innerHTML = `<span style="display:inline-block;width:18px;height:18px;border-radius:50%;background:${c.hex};border:2px solid rgba(0,0,0,0.1);flex-shrink:0"></span> ${c.fr}`;
+    }
+    btn.onclick = () => checkMCQ(btn, c===correct, correct);
+    container.appendChild(btn);
+  });
+}
+
+function buildColorGrid(correct) {
+  const grid = document.getElementById('color-grid');
+  grid.innerHTML = '';
+  shuffle(known).forEach(c => {
+    const div = document.createElement('div');
+    div.className = 'color-pick';
+    div.style.background = c.hex;
+    if (c.border) div.style.outline = '2px solid #d1d5db';
+    div.title = '';
+    div.onclick = () => checkColorPick(div, c===correct, correct);
+    grid.appendChild(div);
+  });
+}
+
+function checkMCQ(btn, isCorrect, correct) {
+  if (answered) return;
+  answered = true;
+  clearInterval(timerInterval);
+  const allBtns = document.querySelectorAll('.choice-btn');
+  allBtns.forEach(b=>b.disabled=true);
+  resolveAnswer(isCorrect, correct, btn, null, allBtns);
+}
+
+function checkColorPick(div, isCorrect, correct) {
+  if (answered) return;
+  answered = true;
+  clearInterval(timerInterval);
+  const all = document.querySelectorAll('.color-pick');
+  all.forEach(d=>d.style.pointerEvents='none');
+  // highlight correct
+  all.forEach(d => {
+    if (d.style.background === hexToRgb(correct.hex) || d.style.background === correct.hex) {
+      d.classList.add('correct');
+    }
+  });
+  resolveAnswer(isCorrect, correct, div, null, null);
+  if (!isCorrect) div.classList.add('wrong');
+  else div.classList.add('correct');
+}
+
+function hexToRgb(hex) { return hex; } // simplified
+
+function normalize(s) {
+  return s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+function submitTyped() {
+  if (answered) return;
+  const val = normalize(document.getElementById('type-input').value);
+  const q = qOrder[qIndex];
+  const isCorrect = val === normalize(q.nelemwa);
+  answered = true;
+  clearInterval(timerInterval);
+  const input = document.getElementById('type-input');
+  input.disabled = true;
+  input.classList.add(isCorrect ? 'correct-input' : 'wrong-input');
+  resolveAnswer(isCorrect, q, null, input, null);
+}
+
+// Allow Enter key to submit
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !answered && !document.getElementById('type-area').classList.contains('hidden')) {
+    submitTyped();
+  }
+});
+
+function resolveAnswer(isCorrect, correct, btn, input, allBtns) {
+  if (isCorrect) {
+    streak++;
+    if (streak > bestStreak) bestStreak = streak;
+    const bonus = streak >= 3 ? streak * 15 : 10;
+    score += bonus;
+    scoreOk++;
+    let msg = streak >= 5 ? `🔥 SÉRIE DE ${streak} ! +${bonus} pts` :
+              streak >= 3 ? `⚡ Série x${streak} ! +${bonus} pts` :
+              `✅ Correct ! +${bonus} pts`;
+    document.getElementById('feedback').textContent = msg;
+    document.getElementById('feedback').className = 'feedback correct';
+    if (streak >= 3) showStreakPop(streak);
+    if (btn) btn.classList.add('correct');
+  } else {
+    lives--;
+    streak = 0;
+    scoreKo++;
+    document.getElementById('feedback').textContent = `❌ La bonne réponse était : ${correct.nelemwa}`;
+    document.getElementById('feedback').className = 'feedback wrong';
+    if (btn) btn.classList.add('wrong');
+    // highlight correct in MCQ
+    if (allBtns) {
+      allBtns.forEach(b => {
+        if (b.textContent.trim() === correct.nelemwa || b.textContent.includes(correct.fr)) {
+          b.classList.add('correct');
+        }
+      });
+    }
+  }
+  updateHUD();
+  if (lives <= 0) {
+    setTimeout(showEnd, 1200);
+  } else {
+    document.getElementById('next-btn').classList.remove('hidden');
+  }
+}
+
+function disableAll() {
+  document.querySelectorAll('.choice-btn').forEach(b=>b.disabled=true);
+  document.querySelectorAll('.color-pick').forEach(d=>d.style.pointerEvents='none');
+  const inp = document.getElementById('type-input');
+  if (inp) inp.disabled = true;
+}
+
+function showStreakPop(n) {
+  const el = document.getElementById('streak-pop');
+  el.textContent = n >= 5 ? `🔥 SÉRIE DE ${n} !` : `⚡ ${n} d'affilée !`;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 1200);
+}
+
+function nextQuestion() {
+  qIndex++;
+  if (qIndex >= qOrder.length) { showEnd(); return; }
+  showQuestion();
+}
+
+function showEnd() {
+  clearInterval(timerInterval);
+  document.getElementById('question-card').classList.add('hidden');
+  document.getElementById('choices').classList.add('hidden');
+  document.getElementById('type-area').classList.add('hidden');
+  document.getElementById('color-grid').classList.add('hidden');
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('next-btn').classList.add('hidden');
+  document.getElementById('timer-wrap') && (document.querySelector('.timer-wrap').style.display='none');
+
+  const screen = document.getElementById('end-screen');
+  screen.classList.remove('hidden');
+
+  const total = qOrder.length;
+  const pct = Math.round((scoreOk/total)*100);
+  document.getElementById('end-score').textContent = score + ' pts';
+  document.getElementById('stat-correct').textContent = scoreOk;
+  document.getElementById('stat-wrong').textContent = scoreKo;
+  document.getElementById('stat-streak').textContent = bestStreak;
+
+  let trophy='🏆', title='Excellent !', msg=`${pct}% de bonnes réponses !`;
+  if (lives<=0) { trophy='💀'; title='Game Over !'; msg='Tu as perdu toutes tes vies…'; }
+  else if (pct<50) { trophy='📚'; title='Continue !'; msg='Révise avec les flashcards !'; }
+  else if (pct<80) { trophy='⭐'; title='Bien joué !'; msg='Encore un peu de pratique !'; }
+
+  document.getElementById('trophy-emoji').textContent = trophy;
+  document.getElementById('end-title').textContent = title;
+  document.getElementById('end-msg').textContent = msg;
+}
+
+// ── FLASHCARDS ──
+let fcIndex=0, fcFlipped=false;
+function loadFlashcard() {
+  const c = colors[fcIndex];
+  document.getElementById('fc-circle').style.background = c.hex;
+  document.getElementById('fc-circle').style.border = c.border ? '4px solid #d1d5db' : '4px solid rgba(255,255,255,0.3)';
+  document.getElementById('fc-front-word').textContent = c.fr;
+  document.getElementById('fc-front-sub').textContent = c.en;
+  document.getElementById('fc-back-word').textContent = c.nelemwa==='?' ? '???' : c.nelemwa;
+  document.getElementById('fc-counter').textContent = `${fcIndex+1} / ${colors.length}`;
+  if (fcFlipped) { document.getElementById('flashcard').classList.remove('flipped'); fcFlipped=false; }
+}
+function flipCard() { fcFlipped=!fcFlipped; document.getElementById('flashcard').classList.toggle('flipped',fcFlipped); }
+function fcMove(dir) { fcIndex=(fcIndex+dir+colors.length)%colors.length; fcFlipped=false; document.getElementById('flashcard').classList.remove('flipped'); setTimeout(loadFlashcard,10); }
+
+// ── TABLE ──
+function buildTable() {
+  const tbody = document.getElementById('table-body');
+  tbody.innerHTML='';
+  colors.forEach(c=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td><div class="td-color"><span class="mini-circle" style="background:${c.hex};${c.border?'border:2px solid #d1d5db':''}"></span></div></td>
+      <td>${c.fr}</td><td>${c.en}</td>
+      <td><span class="nelemwa-word">${c.nelemwa==='?'?'<em style="color:#d1d5db">—</em>':c.nelemwa}</span>${c.unknown?'<span class="hint-tag">à apprendre</span>':''}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// ── TABS ──
+function switchTab(tab) {
+  clearInterval(timerInterval);
+  ['quiz','flashcard','table'].forEach(t=>{
+    document.getElementById(`tab-${t}`).classList.add('hidden');
+  });
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>{
+    b.classList.toggle('active',['quiz','flashcard','table'][i]===tab);
+  });
+  document.getElementById(`tab-${tab}`).classList.remove('hidden');
+  if (tab==='flashcard') { fcIndex=0; fcFlipped=false; loadFlashcard(); }
+  if (tab==='table') buildTable();
+}
+
+// ── INIT ──
+startQuiz();
+</script>
+</body>
+</html>
